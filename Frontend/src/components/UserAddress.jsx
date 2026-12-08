@@ -1,6 +1,6 @@
 import { useState , useEffect } from "react"
 import axios from "axios";
-import { useNavigate, Navigate} from "react-router-dom";
+import { useNavigate} from "react-router-dom";
 import { useAuth } from "../context/authContext";
 
 const UserAddress = () =>{
@@ -34,13 +34,13 @@ const UserAddress = () =>{
       }
       console.log(payload);
     const response = await axios.post("http://localhost:5000/api/user-address",
-      {city,district,state},
+      payload,
       {withCredentials : true}
     )
     alert("submitted successfully")
     console.log(response.data);
     await refreshUser();
-    // navigate("/home");
+    navigate("/home");
   }catch(error){
     if(error.response){
       alert(error.response.data.error || "Cant read from frontend")
