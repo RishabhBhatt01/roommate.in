@@ -1,127 +1,57 @@
 import { useState } from "react";
-import axios from "axios";
-import { useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom";
-import "tailwindcss"
+import { Link, useNavigate } from "react-router-dom";
+import api, { API_URL } from "../lib/api";
+import AuthShell, { FormError } from "./AuthShell";
 
-const UserRegistration = () =>{
-
-  const [phone,setPhone] = useState("");
+export default function UserRegistration() {
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) =>{
+  const submit = async (e) => {
     e.preventDefault();
-    try{
-      const userResponse = await axios.post("http://localhost:5000/api/register-user",
-        {
-      // username,
-      // role,
-          phone,
-        }
-      );
-      console.log(userResponse.data);
-      const otpResponse = await axios.post("http://localhost:5000/api/send-otp",
-        {phone}
-      )
-      const sessionId = otpResponse.data.sessionId;
-      navigate("/verify",{state : {sessionId,phone}})
+    setError("");
+    if (!/^\d{10}$/.test(phone)) return setError("Enter a 10-digit mobile number.");
+    setBusy(true);
+    try {
+      try {
+        await api.post("/register-user", { phone });
+      } catch (err) {
+        // A number that already exists just continues to OTP, so nobody gets stuck.
+        if (err.response?.data?.error !== "Phone number exists") throw err;
+      }
+      const { data } = await api.post("/send-otp", { phone });
+      navigate("/verify", { state: { sessionId: data.sessionId, phone } });
+    } catch (err) {
+      setError(err.response?.data?.error || "Could not reach the server. Try again.");
+      setBusy(false);
     }
-     catch(error) {
-  if (error.response) {
-    alert(error.response.data.error || "Something went wrong");
-    console.log(error.response.data);
-  } else {
-    alert("Server not reachable");
-  }
-  console.log("user registration error ", error);
-}
-  }
-
-  const handleGoogleLogin = () => {
-    try{
-      window.location.href = "http://localhost:5000/api/auth/google";
-    }catch(error){
-      console.log(error);
-    }
-  
-};
-
+  };
 
   return (
-    <div className="w-full h-full bg-blue-200 flex items-center justify-center">
-    <div className=" w-1/3 h-2/3 border rounded-xl border-transparent bg-red-100 flex justify-center ">
-
-    <div className="form-contents bg-yellow-50 mt-4">
-    <form onSubmit = {handleSubmit}>
-      
-      {/* <div className="bg-blue-50 flex items-center justify-center">
-      <label>Enter your name </label> <br /> 
+    <AuthShell
+      title="Create your account"
+      sub="We’ll text you a 6-digit code."
+      footer={<>Already have an account? <Link to="/login" className="text-glow hover:underline">Log in</Link></>}
+    >
+      <form onSubmit={submit} className="space-y-4" noValidate>
+        <label className="block text-sm font-semibold" htmlFor="phone">Mobile number</label>
+        <div className="flex gap-2">
+          <span className="grid place-items-center rounded-xl border border-white/15 bg-white/5 px-3 text-paper/70">+91</span>
+          <input
+            id="phone" className="field" inputMode="numeric" autoComplete="tel-national"
+            maxLength={10} placeholder="98765 43210" value={phone}
+            onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+          />
+        </div>
+        <FormError>{error}</FormError>
+        <button className="btn-glow w-full" disabled={busy}>{busy ? "Sending code…" : "Send code"}</button>
+      </form>
+      <div className="flex items-center gap-3 text-xs text-paper/40">
+        <span className="h-px flex-1 bg-white/10" />or<span className="h-px flex-1 bg-white/10" />
       </div>
-
-      <div className="flex items-center justify-center">
-      <input
-      type="text"
-      value={username}
-      onChange={(e) => setusername(e.target.value)}
-      placeholder = "eg. Rishabh Bhatt"
-      required
-      class="border-b-2 rounded ml-5 "
-      /> <br /><br /></div> */}
-      
-
-      {/* <label>Enter your role</label><br/>
-      <input
-      type="radio"
-      id="role1"
-      checked = {role === "tenant"}
-      onChange={e=> setRole(e.target.value)}
-      name="role"
-      value={"tenant"}
-      />
-      <label htmlFor="role1">Tenant</label>
-
-      <input
-      type="radio"
-      id="role2"
-      checked = {role === "owner"}
-      onChange={e => setRole(e.target.value)}
-      name="role"
-      value={"owner"}
-      />
-      <label htmlFor="role2">Owner</label>
-
-      <br /> <br /> */}
-
-      {/* Entering Mobile number */}
-
-      <label >Enter mobile Number</label>
-      <input type="tel"
-      required
-      placeholder="eg. 1234567890"
-      onChange={(e)=> setPhone(e.target.value)}
-      value={phone}
-      />
-      <br /><br />
-      <button type="submit">Register & Send OTP</button><br /><br />
-
-      <Link to="/login">Already have an account? Log in</Link>
-
-
-    </form>
-
-    <div className="mt-4">
-  <button
-    type="button"
-    onClick={handleGoogleLogin}
-    className="w-full border p-2 rounded bg-white"
-  >
-    Continue with Google
-  </button>
-</div>
-
-    </div>
-    </div>
-    </div>
-  )
+      <a href={`${API_URL}/auth/google`} className="btn-ghost w-full border border-white/20">Continue with Google</a>
+    </AuthShell>
+  );
 }
-export default UserRegistration;
