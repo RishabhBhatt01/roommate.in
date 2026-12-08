@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import axios from "axios";
+import api from "../lib/api";
 
 const AuthContext = createContext(null);
 
@@ -9,14 +9,12 @@ export const AuthProvider = ({ children }) => {
 
   const fetchMe = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/me", {
-        withCredentials: true,
-      });
+      const res = await api.get("/me");
       setUser(res.data);
       return res.data;
     } catch {
       setUser(null);
-      return null;      
+      return null;
     } finally {
       setLoading(false);
     }
