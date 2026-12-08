@@ -1,70 +1,48 @@
-import axios from "axios";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import api, { API_URL } from "../lib/api";
 import { useAuth } from "../context/authContext";
+import AuthShell, { FormError } from "./AuthShell";
 
-const Login = () =>{
-  const [phone,setphone] = useState("");
-  const [password,setPassword] = useState("");
-  const [loggingin,setLoggingin] = useState(false);
+export default function Login() {
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
   const { refreshUser } = useAuth();
 
-  const handleSubmit = async(e) => {
+  const submit = async (e) => {
     e.preventDefault();
-
-    setLoggingin(true);
-
-    try{
-      const response = await axios.post(
-        "http://localhost:5000/api/login",
-        {phone,password},
-        {withCredentials : true},
-      )
+    setError("");
+    setBusy(true);
+    try {
+      await api.post("/login", { phone, password });
       await refreshUser();
       navigate("/home");
-      setPassword("");
-      setphone("");
-      
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not reach the server. Try again.");
+      setBusy(false);
     }
-    catch(error){
-      if(error.response){
-        alert(error.response.data.message)
-      }
-      else{
-        console.log("error , something went wrong",error);
-      }
-      setLoggingin(false);
-    }
-  }
+  };
 
-  return(
-    <form onSubmit={handleSubmit}>
-      <label>Enter MOBILE phone : </label>
-      <input
-      type="text"
-      value={phone}
-      onChange={(e)=>setphone(e.target.value)}
-      placeholder="Enter phone number  here"
-      required
-      /> <br /><br />
-
-      <label>Enter Password : </label>
-      <input 
-      type="password" 
-      value={password}
-      onChange={(e)=> setPassword(e.target.value)}
-      placeholder="Enter your password"
-      required
-      />
-      <button type="submit" disabled={loggingin}>
-        {loggingin ? "logging in" : "login"}
-
-      </button>
-    </form>
-  )
-
-
+  return (
+    <AuthShell
+      title="Welcome back"
+      sub="Log in with your phone number and password."
+      footer={<>New here? <Link to="/register" className="text-glow hover:underline">Create an account</Link></>}
+    >
+      <form onSubmit={submit} className="space-y-4">
+        <input className="field" inputMode="numeric" autoComplete="tel-national" maxLength={10}
+          placeholder="Mobile number" aria-label="Mobile number" required value={phone}
+          onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} />
+        <input className="field" type="password" autoComplete="current-password"
+          placeholder="Password" aria-label="Password" required value={password}
+          onChange={(e) => setPassword(e.target.value)} />
+        <FormError>{error}</FormError>
+        <button className="btn-glow w-full" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
+      </form>
+      <a href={`${API_URL}/auth/google`} className="btn-ghost w-full border border-white/20">Continue with Google</a>
+    </AuthShell>
+  );
 }
-
-export default Login;
