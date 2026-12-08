@@ -2,26 +2,17 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/authContext";
 
-const OAuthSuccess = () => {
-  const { refreshUser, user } = useAuth();
+export default function OAuthSuccess() {
+  const { refreshUser } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    const sync = async () => {
-      await refreshUser();
-
-      // decide next step
-      if (!user?.isProfileComplete) {
-        navigate("/user-details", { replace: true });
-      } else {
-        navigate("/home", { replace: true });
-      }
-    };
-
-    sync();
+    (async () => {
+      const me = await refreshUser(); // use the fresh value, not the stale `user`
+      navigate(me?.isProfileComplete ? "/home" : "/user-details", { replace: true });
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return <p>Signing you in…</p>;
-};
-
-export default OAuthSuccess;
+  return <p className="grid min-h-[60vh] animate-pulse place-items-center text-paper/70">Signing you in…</p>;
+}
