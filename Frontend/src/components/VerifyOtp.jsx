@@ -5,7 +5,8 @@ import { useAuth } from "../context/authContext";
 import AuthShell, { FormError } from "./AuthShell";
 
 export default function VerifyOtp() {
-  const { sessionId, phone } = useLocation().state || {};
+  // phone is only shown on screen; the server knows which number got the code.
+  const { sessionId, phone, purpose = "signup" } = useLocation().state || {};
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -21,13 +22,19 @@ export default function VerifyOtp() {
     setError("");
     setBusy(true);
     try {
-      const { data } = await api.post("/verify-otp", { otp, sessionId, phone });
+      const { data } = await api.post("/verify-otp", { otp, sessionId });
       if (!data.verified) throw new Error("mismatch");
-      await refreshUser();
-      navigate("/password");
+      const me = await refreshUser();
+      // New accounts and password resets both need a password next.
+      if (purpose === "reset" || !data.hasPassword) navigate("/password", { state: { purpose } });
+      else navigate(me?.isProfileComplete ? "/home" : "/user-details");
     } catch (err) {
       const wrong = err.response?.status === 400 || err.message === "mismatch";
-      setError(wrong ? "That code didn’t match. Check the SMS and try again." : "Could not verify right now. Try again.");
+      setError(
+        wrong
+          ? "That code didn’t match or has expired. Check the SMS and try again."
+          : err.response?.data?.error || "Could not verify right now. Try again."
+      );
       setBusy(false);
     }
   };

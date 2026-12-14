@@ -18,7 +18,7 @@ export default function Skyline() {
   return (
     <div
       aria-hidden="true"
-      className="mx-auto w-full max-w-sm animate-[drift_9s_ease-in-out_infinite] rounded-t-[2.5rem] bg-dusk p-5 pb-0 ring-1 ring-white/10"
+      className="mx-auto w-full max-w-sm animate-[drift_9s_ease-in-out_infinite] rounded-t-[2.5rem] bg-dusk p-5 pb-0 shadow-[0_20px_60px_-20px_rgb(15_118_110/0.35)] ring-1 ring-white/10"
     >
       <div className="grid grid-cols-7 gap-2.5">
         {windows.map((w, i) => (
@@ -29,7 +29,7 @@ export default function Skyline() {
           />
         ))}
       </div>
-      <div className="mx-auto mt-5 h-14 w-16 rounded-t-full bg-ink/70" />
+      <div className="mx-auto mt-5 h-14 w-16 rounded-t-full bg-paper/20" />
     </div>
   );
 }

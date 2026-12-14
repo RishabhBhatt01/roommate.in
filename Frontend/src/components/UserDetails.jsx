@@ -1,68 +1,42 @@
-import { useNavigate } from "react-router-dom";
-import axios from "axios";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../lib/api";
+import { useAuth } from "../context/authContext";
+import { errMsg } from "../lib/format";
+import AuthShell, { FormError } from "./AuthShell";
 
-const UserDetails = () => {
+// Asks for the name only. Being an owner is switched on separately
+// ("List your room"), so there is no tenant / owner choice here any more.
+export default function UserDetails() {
+  const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
-  const [username, setUsername] = useState("");
-  const [role, setRole] = useState("");
+  const [name, setName] = useState(user?.username || "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
+    setError("");
+    if (name.trim().length < 2) return setError("Enter your name (at least 2 letters).");
+    setBusy(true);
     try {
-      await axios.post(
-        "http://localhost:5000/api/user-details",
-        { username, role },
-        { withCredentials: true }
-      );
-      alert("Submitted Successfully");
-      navigate("/user-address");
-    } catch (error) {
-      alert(error.response?.data?.error || "Submission failed");
+      await api.post("/user-details", { username: name.trim() });
+      await refreshUser();
+      navigate(user?.username ? "/profile" : "/home", { replace: true });
+    } catch (err) {
+      setError(errMsg(err, "Could not save your name."));
+      setBusy(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit}>
-      <label>Enter your name</label>
-      <br />
-      <input
-        type="text"
-        value={username}
-        onChange={(e) => setUsername(e.target.value)}
-        placeholder="eg. Rishabh"
-        required
-        className="border-b-2 rounded ml-5" // Changed to className
-      />
-      <br /><br />
-
-      <label>Enter your role</label>
-      <br />
-      <input
-        type="radio"
-        id="role1"
-        name="role"
-        value="tenant"
-        checked={role === "tenant"}
-        onChange={(e) => setRole(e.target.value)}
-        required
-      />
-      <label htmlFor="role1">Tenant</label>
-
-      <input
-        type="radio"
-        id="role2"
-        name="role"
-        value="owner"
-        checked={role === "owner"}
-        onChange={(e) => setRole(e.target.value)}
-      />
-      <label htmlFor="role2">Owner</label>
-      <br /><br />
-
-      <button type="submit">Submit</button>
-    </form>
+    <AuthShell title="What should we call you?" sub="Owners and tenants will see this name.">
+      <form onSubmit={submit} className="space-y-4" noValidate>
+        <input className="field" autoComplete="name" placeholder="Your name" aria-label="Your name"
+          maxLength={50} value={name} onChange={(e) => setName(e.target.value)} />
+        <FormError>{error}</FormError>
+        <button className="btn-glow w-full" disabled={busy}>{busy ? "Saving…" : "Continue"}</button>
+      </form>
+    </AuthShell>
   );
-};
-
-export default UserDetails;
+}
