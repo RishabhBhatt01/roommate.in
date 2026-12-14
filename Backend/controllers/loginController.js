@@ -1,37 +1,36 @@
-import bcrypt from 'bcrypt'
-import User from "../models/User.js";
+import bcrypt from 'bcrypt';
+import User from '../models/User.js';
 import cookieToken from '../utils/token.js';
-const loginController = async(req,res)=>{
-  // received number and password.
-  const {phone,password} = req.body;
+import { setAuthCookie, clearAuthCookie } from '../utils/cookie.js';
+import { cleanPhone, cleanEmail, isString } from '../utils/validate.js';
+import { HttpError } from '../middlewares/errorHandler.js';
 
-  // Finding if the user exists ??
-  const user = await User.findOne({"phone" : phone});
+const loginController = async (req, res) => {
+  const { email, phone: rawPhone, password } = req.body || {};
 
-  if(!user){
-    return res.status(404).json({message : "User does not exist"});
+  // Log in with an email OR a phone number.
+  const identity = email !== undefined ? cleanEmail(email) : cleanPhone(rawPhone);
+  const query = identity && (email !== undefined ? { email: identity } : { phone: identity });
+
+  if (!query || !isString(password) || password.length === 0 || password.length > 128) {
+    throw new HttpError(400, 'Enter your phone or email and your password');
   }
 
+  const user = await User.findOne(query).select('+password');
 
-  // password comparision : 
-  const isMatch = await bcrypt.compare(password,user.password);
-
-  if(!isMatch){
-    return res.status(401).json({message : "Invalid Credintials"});
+  // Same answer for "no such user", "no password set" and "wrong password".
+  const ok = user?.password ? await bcrypt.compare(password, user.password) : false;
+  if (!ok) {
+    throw new HttpError(401, 'Invalid login details');
   }
 
-  // if all set
-  const token = cookieToken(user);
-       res.cookie("token",token
-      ,
-      {
-      httpOnly : true,
-      secure : false,
-      sameSite : "Lax",
-      maxAge : 7*24*60*60*1000
-     })
+  setAuthCookie(res, cookieToken(user));
+  return res.status(200).json({ message: 'Logged in' });
+};
 
-  return res.status(200).json({message : "Correct credintials, head to the homepage"})
+export const logout = (req, res) => {
+  clearAuthCookie(res);
+  res.status(200).json({ message: 'Logged out' });
+};
 
-}
 export default loginController;

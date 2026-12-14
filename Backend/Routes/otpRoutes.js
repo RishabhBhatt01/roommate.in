@@ -1,11 +1,11 @@
-import express from "express";
-import { sendOtp, verifyOtp } from "../controllers/otpControllers.js";
+import express from 'express';
+import { sendOtp, verifyOtp } from '../controllers/otpControllers.js';
+import { asyncHandler } from '../middlewares/errorHandler.js';
+import { otpSendLimiter, otpVerifyLimiter } from '../middlewares/rateLimiters.js';
 
 const router = express.Router();
 
-console.log("otp routes are loaded");
-
-router.post("/send-otp",sendOtp); // "Hey Express, when someone sends a POST request to /send-otp, run the sendOtp function."
-router.post("/verify-otp",verifyOtp);
+router.post('/send-otp', otpSendLimiter, asyncHandler(sendOtp));
+router.post('/verify-otp', otpVerifyLimiter, asyncHandler(verifyOtp));
 
 export default router;

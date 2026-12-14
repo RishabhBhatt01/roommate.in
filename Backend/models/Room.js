@@ -1,6 +1,4 @@
 import mongoose from "mongoose";
-
-
 //  {roomAddress,houseNumber,pinCode,landMark,roomSize,RoomPrice},
 const roomSchema = new mongoose.Schema({
   ownerId :{

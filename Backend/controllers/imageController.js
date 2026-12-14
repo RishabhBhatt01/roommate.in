@@ -3,7 +3,6 @@ import User from "../models/User.js"
 
 export const imageResponse = async(req, res) => {
   try{
-    console.log("Uploaded file info : ",req.file);
   if (!req.file) {
     return res.status(400).json({ error: "No file uploaded" });
   }

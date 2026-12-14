@@ -1,68 +1,52 @@
-import mongoose from 'mongoose'
-const userSchema = new mongoose.Schema({
-  username : {
-    type : String,
-  },
-  role : {
-    type : String,
-    enum : ['tenant','owner'],
-  },
-  authProvider : {
-    type : String,
-    enum : ["google","phone","both"]
-  },
-  email : {
-    type : String,
-    unique : true
-  },
-  googleId:{
-    type : String
-  },
-    phone : {
-    type : String,
-    unique: true,
-    sparse: true,
-  },
-    password : {
-    type : String,
-    default : "",
-    required : false,
-  },
-  profilePicture : {
-    type : String,
-    default : "",
-  },
-  userAddress : {
-    type : String,
-    default : ""
-  },
-  isProfileComplete : {
-    type : Boolean,
-    default : false
-  },
-  isOwnerDetailsComplete : {
-      type : Boolean,
-      default : false,
-  },
-  isCreatedRoom : {
-    type : Boolean,
-    default : false,
-  },
+import mongoose from 'mongoose';
 
+// One account per person. Phone, email and Google can all be linked to it.
+const userSchema = new mongoose.Schema(
+  {
+    username: { type: String },
 
-  addressCoordinates : {
-    type:{
-      type : String,
-      enum : ["Point"],
-      default : "Point"
+    // Anyone can become an owner later (POST /api/become-owner).
+    isOwner: { type: Boolean, default: false },
+
+    authProvider: {
+      type: String,
+      enum: ['google', 'phone', 'email', 'both'],
     },
-    coordinates : {
-      type : [Number],
-      default : [0,0],
-    }
-  },
-}, {timestamps : true});
 
-userSchema.index({ addressCoordinates: "2dsphere" })
-const User = mongoose.model('User',userSchema);
+    // Phone, email and googleId are unique, but many users will not have all
+    // three, so the indexes are "sparse" (users without the field are skipped).
+    email: {
+      type: String,
+      unique: true,
+      sparse: true,
+      lowercase: true,
+      trim: true,
+    },
+    googleId: { type: String, unique: true, sparse: true },
+    phone: { type: String, unique: true, sparse: true },
+
+    password: {
+      type: String,
+      default: '',
+      select: false, // never loaded unless asked for with .select('+password')
+    },
+    profilePicture: { type: String, default: '' },
+    userAddress: { type: String, default: '' },
+
+    isProfileComplete: { type: Boolean, default: false },
+
+    // true only after the user saved a real address or GPS position.
+    // (The old default coordinates [0,0] could not tell "no location yet".)
+    hasLocation: { type: Boolean, default: false },
+
+    // No default and no geo index: it only exists once a location is saved.
+    addressCoordinates: {
+      type: { type: String, enum: ['Point'] },
+      coordinates: { type: [Number], default: undefined },
+    },
+  },
+  { timestamps: true }
+);
+
+const User = mongoose.model('User', userSchema);
 export default User;

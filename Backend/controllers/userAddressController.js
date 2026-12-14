@@ -20,8 +20,15 @@ const userAddressController = async (req, res) => {
     if (mode == 'gps') {
       const { latitude, longitude } = req.body;
 
-      if (typeof latitude !== 'number' || typeof longitude !== 'number') {
-        return res.status(400).json({ error: 'Invalid GPS coordinates' });
+      if (
+        typeof latitude !== 'number' ||
+        typeof longitude !== 'number' ||
+        !(latitude >= -90 && latitude <= 90) ||
+        !(longitude >= -180 && longitude <= 180)
+      ) {
+        return res
+          .status(400)
+          .json({ error: 'Invalid GPS coordinates', message: 'Invalid GPS coordinates' });
       }
 
       // this line is equal to
@@ -36,6 +43,7 @@ const userAddressController = async (req, res) => {
             coordinates: [longitude, latitude],
           },
           isProfileComplete: true,
+          hasLocation: true,
         },
         { new: true }
       );
@@ -59,6 +67,7 @@ const userAddressController = async (req, res) => {
         headers: {
           'User-Agent': 'roommate.in',
         },
+        timeout: 10000,
       });
 
       // 2. Check: address resolve hua ya nahi
@@ -77,6 +86,7 @@ const userAddressController = async (req, res) => {
           userAddress: fullAddress,
           addressCoordinates: { type: 'Point', coordinates: [lng, lat] },
           isProfileComplete: true,
+          hasLocation: true,
         },
         { new: true }
       );

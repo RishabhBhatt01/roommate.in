@@ -1,6 +1,8 @@
 import axios from "axios";
 import Owner from "../models/Owner.js";
 import Room from "../models/Room.js";
+import { cleanString } from "../utils/validate.js";
+import { HttpError } from "../middlewares/errorHandler.js";
 
 // Info : it take room's address from Roominfo.jsx, roomRoutes.js -> roomController.js
 
@@ -16,7 +18,21 @@ const roomController = async (req, res) => {
       state,
       roomSize,
       roomPrice,
-    } = req.body;
+    } = req.body || {};
+
+    // Basic input checks (rent as a real Number comes in Phase 2).
+    const cityOk = cleanString(city, 2, 80);
+    const districtOk = cleanString(district, 2, 80);
+    const stateOk = cleanString(state, 2, 80);
+    if (!cityOk || !districtOk || !stateOk) {
+      throw new HttpError(400, "City, district and state are required");
+    }
+    if (typeof pinCode !== "string" || !/^\d{6}$/.test(pinCode.trim())) {
+      throw new HttpError(400, "Pin code must be 6 digits");
+    }
+    if (!(Number(roomPrice) > 0) || !(Number(roomSize) > 0)) {
+      throw new HttpError(400, "Room size and price must be positive numbers");
+    }
 
 
     // Find owner based on logged-in user
@@ -46,7 +62,7 @@ const roomController = async (req, res) => {
   // 2. Check: address resolve hua ya nahi
   if (response.data.length === 0) {
     // API chali, par address nahi mila
-    throw new Error("Address not found");
+    throw new HttpError(400, "Address not found. Check the city, district, state and pin code");
   }
 
   // 3. Latitude & Longitude 
@@ -76,8 +92,9 @@ const roomController = async (req, res) => {
       roomId: savedRoom._id,
     });
   } catch (error) {
-    console.error("❌ Error in roomController:", error);
-    return res.status(500).json({ error: "Internal server error" });
+    if (error instanceof HttpError) throw error;
+    console.error("Error in roomController:", error.message);
+    throw new HttpError(500, "Could not save the room. Please try again.");
   }
 };
 
